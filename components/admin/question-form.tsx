@@ -84,9 +84,9 @@ export function QuestionForm({ papers, topics, initialData }: Props) {
 
     let error;
     if (initialData?.id) {
-      ({ error } = await supabase.from("questions").update(payload).eq("id", initialData.id));
+      ({ error } = await (supabase.from("questions") as any).update(payload).eq("id", initialData.id));
     } else {
-      ({ error } = await supabase.from("questions").insert(payload));
+      ({ error } = await (supabase.from("questions") as any).insert(payload));
     }
 
     setSaving(false);
@@ -101,7 +101,7 @@ export function QuestionForm({ papers, topics, initialData }: Props) {
 
   async function handleRetire() {
     if (!initialData?.id) return;
-    const { error } = await supabase.from("questions").update({ status: "retired" }).eq("id", initialData.id);
+    const { error } = await (supabase.from("questions") as any).update({ status: "retired" }).eq("id", initialData.id);
     if (error) toast.error(error.message);
     else { toast.success("Question retired"); router.push("/admin/questions"); router.refresh(); }
   }

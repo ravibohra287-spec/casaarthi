@@ -29,32 +29,35 @@ export default async function PracticePage() {
   if (!user) redirect("/login");
 
   // Fetch topic progress
-  const { data: progress } = await supabase
+  const { data: progressData } = await supabase
     .from("topic_progress")
     .select("topic_id, total_attempted, accuracy_rate, last_practiced_at")
     .eq("user_id", user.id);
 
   // Fetch topics
-  const { data: topics } = await supabase
+  const { data: topicsData } = await supabase
     .from("topics")
     .select("id, paper_id, name, slug, exam_weightage")
     .order("paper_id")
     .order("sort_order");
 
-  const progressMap = Object.fromEntries((progress ?? []).map((p) => [p.topic_id, p]));
+  const progress = (progressData as any[]) ?? [];
+  const topics = (topicsData as any[]) ?? [];
+
+  const progressMap = Object.fromEntries(progress.map((p: any) => [p.topic_id, p]));
 
   // Topics not practiced in 7+ days (for revision mode)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const revisionTopics = (topics ?? []).filter((t) => {
+  const revisionTopics = topics.filter((t: any) => {
     const p = progressMap[t.id];
     return p && p.last_practiced_at && p.last_practiced_at < sevenDaysAgo;
   });
 
   // Weak topics (accuracy < 50%)
-  const weakTopics = (topics ?? []).filter((t) => {
+  const weakTopics = topics.filter((t: any) => {
     const p = progressMap[t.id];
     return p && p.accuracy_rate < 50 && p.total_attempted > 0;
-  }).sort((a, b) => (progressMap[a.id]?.accuracy_rate ?? 0) - (progressMap[b.id]?.accuracy_rate ?? 0));
+  }).sort((a: any, b: any) => (progressMap[a.id]?.accuracy_rate ?? 0) - (progressMap[b.id]?.accuracy_rate ?? 0));
 
   const SESSION_TYPES = [
     { type: "topic",    label: "Topic Practice",     icon: <BookOpen className="h-5 w-5 text-blue-500" />,   desc: "Drill down on a specific topic" },
@@ -99,10 +102,10 @@ export default async function PracticePage() {
         <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-3">Browse by Paper</h2>
         <div className="grid md:grid-cols-2 gap-4">
           {PAPERS.map((paper) => {
-            const paperTopics = (topics ?? []).filter((t) => t.paper_id === paper.id);
-            const totalAttempted = paperTopics.filter((t) => progressMap[t.id]?.total_attempted > 0).length;
+            const paperTopics = topics.filter((t: any) => t.paper_id === paper.id);
+            const totalAttempted = paperTopics.filter((t: any) => progressMap[t.id]?.total_attempted > 0).length;
             const avgAccuracy = paperTopics.length > 0
-              ? Math.round(paperTopics.reduce((s, t) => s + (progressMap[t.id]?.accuracy_rate ?? 0), 0) / paperTopics.length)
+              ? Math.round(paperTopics.reduce((s: number, t: any) => s + (progressMap[t.id]?.accuracy_rate ?? 0), 0) / paperTopics.length)
               : 0;
 
             return (
@@ -132,7 +135,7 @@ export default async function PracticePage() {
 
                   {/* Topics quick select */}
                   <div className="flex flex-wrap gap-1.5">
-                    {paperTopics.slice(0, 5).map((topic) => {
+                    {paperTopics.slice(0, 5).map((topic: any) => {
                       const p = progressMap[topic.id];
                       const accuracy = p?.accuracy_rate ?? null;
                       return (
@@ -170,7 +173,7 @@ export default async function PracticePage() {
             Needs Urgent Attention ({weakTopics.length})
           </h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {weakTopics.slice(0, 6).map((topic) => {
+            {weakTopics.slice(0, 6).map((topic: any) => {
               const p = progressMap[topic.id];
               return (
                 <Link key={topic.id} href={`/practice/session?type=topic&topicId=${topic.id}`}>

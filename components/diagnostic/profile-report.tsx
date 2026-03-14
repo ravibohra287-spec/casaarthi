@@ -39,8 +39,8 @@ export function ProfileReport({ userId }: Props) {
       supabase.from("student_profiles").select("*").eq("user_id", userId).single(),
       supabase.from("topics").select("id, name, paper_id").order("paper_id").order("sort_order"),
     ]);
-    setScores(scoresRes.data as Record<string, unknown>);
-    setProfile(profileRes.data as Record<string, unknown>);
+    setScores(scoresRes.data as any);
+    setProfile(profileRes.data as any);
     setTopics(topicsRes.data ?? []);
     setLoading(false);
   }

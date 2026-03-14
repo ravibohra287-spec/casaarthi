@@ -9,11 +9,13 @@ export default async function DiagnosticPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from("student_profiles")
     .select("*")
     .eq("user_id", user.id)
     .single();
+
+  const profile = profileData as any;
 
   // Already completed diagnostic
   if (profile?.diagnostic_completed_at) {
@@ -21,13 +23,15 @@ export default async function DiagnosticPage() {
   }
 
   // Check for in-progress diagnostic session
-  const { data: session } = await supabase
+  const { data: sessionData } = await supabase
     .from("diagnostic_sessions")
     .select("*")
     .eq("user_id", user.id)
     .eq("status", "in_progress")
     .gte("expires_at", new Date().toISOString())
     .single();
+
+  const session = sessionData as any;
 
   return (
     <DiagnosticFlow

@@ -10,12 +10,13 @@ export default async function StudentLayout({ children }: { children: React.Reac
   if (!user) redirect("/login");
 
   // Fetch streak
-  const { data: streak } = await supabase
+  const { data: streakData } = await supabase
     .from("study_streaks")
     .select("current_streak")
     .eq("user_id", user.id)
     .single();
 
+  const streak = streakData as any;
   const userName = user.user_metadata?.full_name || user.email?.split("@")[0] || "Student";
 
   return (

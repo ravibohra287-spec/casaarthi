@@ -1,23 +1,25 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, User, Chrome } from "lucide-react";
+import { Mail, User, Chrome, AlertTriangle } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const configured = isSupabaseConfigured();
+  const supabase = configured ? createClient() : null;
   const [step, setStep] = useState<"form" | "otp">("form");
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ name: "", email: "" });
   const [otp, setOtp] = useState("");
 
   async function handleRegister() {
+    if (!supabase) return toast.error("Supabase not configured — add credentials to .env.local");
     if (!form.name.trim()) return toast.error("Enter your full name");
     if (!form.email.trim()) return toast.error("Enter your email address");
     setLoading(true);
@@ -35,6 +37,7 @@ export default function RegisterPage() {
   }
 
   async function handleVerifyOTP() {
+    if (!supabase) return toast.error("Supabase not configured");
     if (!otp) return toast.error("Enter the OTP");
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({
@@ -50,6 +53,7 @@ export default function RegisterPage() {
   }
 
   async function handleGoogleRegister() {
+    if (!supabase) return toast.error("Supabase not configured");
     setLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -73,6 +77,12 @@ export default function RegisterPage() {
           <p className="text-gray-500 mt-1">Start with a free diagnostic — know exactly where you stand</p>
         </div>
 
+        {!configured && (
+          <div className="mb-4 flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-800">
+            <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5 text-yellow-600" />
+            <span>Supabase not configured. Add credentials to <code className="font-mono">.env.local</code> to enable auth.</span>
+          </div>
+        )}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
           {step === "form" ? (
             <>

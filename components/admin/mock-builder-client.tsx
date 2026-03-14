@@ -105,26 +105,27 @@ export function MockBuilderClient({ papers, topics, existingMocks }: {
     setSaving(true);
 
     // Check if mock already exists
-    const { data: existing } = await supabase
+    const { data: existingData } = await supabase
       .from("mock_tests")
       .select("id")
       .eq("paper_id", selectedPaper)
       .eq("test_number", testNumber)
       .single();
 
+    const existing = existingData as any;
     let mockId: string;
 
     if (existing) {
       // Update existing mock — delete old questions first
       await supabase.from("mock_test_questions").delete().eq("mock_test_id", existing.id);
-      await supabase.from("mock_tests").update({
+      await (supabase.from("mock_tests") as any).update({
         duration_minutes: duration,
         has_negative_marking: negativeMarking,
         total_questions: selected.length,
       }).eq("id", existing.id);
       mockId = existing.id;
     } else {
-      const { data: newMock, error: createError } = await supabase.from("mock_tests").insert({
+      const { data: newMockData, error: createError } = await (supabase.from("mock_tests") as any).insert({
         paper_id: selectedPaper,
         test_number: testNumber,
         duration_minutes: duration,
@@ -133,6 +134,7 @@ export function MockBuilderClient({ papers, topics, existingMocks }: {
         is_active: false,
       }).select("id").single();
 
+      const newMock = newMockData as any;
       if (createError || !newMock) {
         toast.error(createError?.message ?? "Failed to create mock");
         setSaving(false);
@@ -148,7 +150,7 @@ export function MockBuilderClient({ papers, topics, existingMocks }: {
       order_index: idx + 1,
     }));
 
-    const { error: insertError } = await supabase.from("mock_test_questions").insert(questionRows);
+    const { error: insertError } = await (supabase.from("mock_test_questions") as any).insert(questionRows);
     setSaving(false);
 
     if (insertError) {

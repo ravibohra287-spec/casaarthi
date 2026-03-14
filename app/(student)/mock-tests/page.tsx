@@ -27,9 +27,9 @@ export default async function MockTestsPage() {
     supabase.from("subscriptions").select("tier, papers_unlocked").eq("user_id", user.id).single(),
   ]);
 
-  const mocks = mocksRes.data ?? [];
-  const attempts = attemptsRes.data ?? [];
-  const subscription = subRes.data;
+  const mocks = (mocksRes.data as any[]) ?? [];
+  const attempts = (attemptsRes.data as any[]) ?? [];
+  const subscription = subRes.data as any;
 
   // Count practice sessions per paper
   const { count: totalPracticeSessions } = await supabase
@@ -39,17 +39,17 @@ export default async function MockTestsPage() {
     .eq("status", "completed");
 
   const attemptMap = Object.fromEntries(
-    attempts.map((a) => [a.mock_test_id, a])
+    attempts.map((a: any) => [a.mock_test_id, a])
   );
 
   // Check unlock conditions
-  function isUnlocked(mock: Record<string, unknown>): boolean {
+  function isUnlocked(mock: any): boolean {
     const condition = mock.unlock_condition as string;
     if (condition === "always") return true;
     if (condition === "after_500_questions") return (totalPracticeSessions ?? 0) >= 500;
     if (condition === "after_mock_3") {
       const paper_id = mock.paper_id as number;
-      const mock3 = mocks.find((m) => m.paper_id === paper_id && m.test_number === 3);
+      const mock3 = mocks.find((m: any) => m.paper_id === paper_id && m.test_number === 3);
       return mock3 ? !!attemptMap[mock3.id] : false;
     }
     if (condition === "within_60_days") return true; // simplified
@@ -78,10 +78,10 @@ export default async function MockTestsPage() {
       )}
 
       {PAPERS.map((paper) => {
-        const paperMocks = mocks.filter((m) => m.paper_id === paper.id);
-        const completedCount = paperMocks.filter((m) => attemptMap[m.id]).length;
+        const paperMocks = mocks.filter((m: any) => m.paper_id === paper.id);
+        const completedCount = paperMocks.filter((m: any) => attemptMap[m.id]).length;
         const avgScore = completedCount > 0
-          ? Math.round(paperMocks.filter((m) => attemptMap[m.id]).reduce((s, m) => s + (attemptMap[m.id]?.percentage ?? 0), 0) / completedCount)
+          ? Math.round(paperMocks.filter((m: any) => attemptMap[m.id]).reduce((s: number, m: any) => s + (attemptMap[m.id]?.percentage ?? 0), 0) / completedCount)
           : null;
 
         return (
@@ -96,7 +96,7 @@ export default async function MockTestsPage() {
               </div>
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {paperMocks.map((mock) => {
+              {paperMocks.map((mock: any) => {
                 const attempt = attemptMap[mock.id];
                 const unlocked = isUnlocked(mock) && (!isFreeTier || mock.test_number === 1);
                 const isPassed = (attempt?.percentage ?? 0) >= 40;

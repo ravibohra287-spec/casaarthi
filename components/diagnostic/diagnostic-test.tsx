@@ -71,13 +71,14 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
   async function loadQuestions() {
     try {
       // Check if responses already exist for this session
-      const { data: existingResponses } = await supabase
+      const { data: existingResponsesData } = await supabase
         .from("diagnostic_responses")
         .select("question_id, selected_option")
         .eq("session_id", sessionId);
 
+      const existingResponses = (existingResponsesData as any[]) ?? [];
       const existingMap: Record<string, string> = {};
-      existingResponses?.forEach((r) => {
+      existingResponses.forEach((r: any) => {
         if (r.selected_option) existingMap[r.question_id] = r.selected_option;
       });
 
@@ -122,7 +123,7 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
     const question = questions.find((q) => q.id === questionId);
     const isCorrect = question?.correct_option === option;
 
-    await supabase.from("diagnostic_responses").upsert({
+    await (supabase.from("diagnostic_responses") as any).upsert({
       session_id: sessionId,
       question_id: questionId,
       selected_option: option,
@@ -149,8 +150,7 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
 
     try {
       // Mark session as completed
-      await supabase
-        .from("diagnostic_sessions")
+      await (supabase.from("diagnostic_sessions") as any)
         .update({ status: "completed", completed_at: new Date().toISOString() })
         .eq("id", sessionId);
 
@@ -167,14 +167,15 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
 
   async function computeAndSaveScores() {
     // Fetch all responses for this session
-    const { data: responses } = await supabase
+    const { data: responsesData } = await supabase
       .from("diagnostic_responses")
       .select("question_id, is_correct")
       .eq("session_id", sessionId);
 
+    const responses = (responsesData as any[]) ?? [];
     if (!responses) return;
 
-    const correctMap = new Set(responses.filter((r) => r.is_correct).map((r) => r.question_id));
+    const correctMap = new Set(responses.filter((r: any) => r.is_correct).map((r: any) => r.question_id));
 
     // Per-paper scores
     const paperScores: Record<string, number> = {};
@@ -209,13 +210,15 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
     }
 
     // Get self-assessment data
-    const { data: profile } = await supabase
+    const { data: profileData } = await supabase
       .from("student_profiles")
       .select("self_assessment")
       .eq("user_id", userId)
       .single();
 
-    await supabase.from("readiness_scores").upsert({
+    const profile = profileData as any;
+
+    await (supabase.from("readiness_scores") as any).upsert({
       user_id: userId,
       overall_score: overall,
       paper_scores: paperScoresNorm,
@@ -226,8 +229,7 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
     }, { onConflict: "user_id" });
 
     // Mark diagnostic completed on profile
-    await supabase
-      .from("student_profiles")
+    await (supabase.from("student_profiles") as any)
       .update({
         diagnostic_completed_at: new Date().toISOString(),
         diagnostic_locked_until: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -235,7 +237,7 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
       .eq("user_id", userId);
 
     // Seed a free subscription if none exists
-    await supabase.from("subscriptions").upsert({
+    await (supabase.from("subscriptions") as any).upsert({
       user_id: userId,
       tier: "free",
       papers_unlocked: [],
@@ -244,7 +246,7 @@ export function DiagnosticTest({ userId, sessionId, onComplete }: Props) {
     }, { onConflict: "user_id" });
 
     // Init study streak
-    await supabase.from("study_streaks").upsert({
+    await (supabase.from("study_streaks") as any).upsert({
       user_id: userId,
       current_streak: 1,
       longest_streak: 1,

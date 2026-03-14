@@ -26,10 +26,10 @@ export default async function PracticeSessionPage({ searchParams }: Props) {
 
   if (sessionType === "topic" && topicId) {
     const { data } = await baseQuery.eq("topic_id", topicId).limit(30);
-    questions = (data ?? []) as Record<string, unknown>[];
+    questions = (data as any[]) ?? [];
   } else if (sessionType === "weak_area") {
     // Get user's weakest topics
-    const { data: weakProgress } = await supabase
+    const { data: weakProgressData } = await supabase
       .from("topic_progress")
       .select("topic_id")
       .eq("user_id", user.id)
@@ -37,70 +37,75 @@ export default async function PracticeSessionPage({ searchParams }: Props) {
       .order("accuracy_rate")
       .limit(5);
 
-    const weakTopicIds = (weakProgress ?? []).map((p) => p.topic_id);
+    const weakProgress = (weakProgressData as any[]) ?? [];
+    const weakTopicIds = weakProgress.map((p: any) => p.topic_id);
     if (weakTopicIds.length > 0) {
       const { data } = await baseQuery.in("topic_id", weakTopicIds).limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     } else {
       const { data } = await baseQuery.limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     }
   } else if (sessionType === "revision") {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: revTopics } = await supabase
+    const { data: revTopicsData } = await supabase
       .from("topic_progress")
       .select("topic_id")
       .eq("user_id", user.id)
       .lt("last_practiced_at", sevenDaysAgo)
       .limit(5);
 
-    const revTopicIds = (revTopics ?? []).map((p) => p.topic_id);
+    const revTopics = (revTopicsData as any[]) ?? [];
+    const revTopicIds = revTopics.map((p: any) => p.topic_id);
     if (revTopicIds.length > 0) {
       const { data } = await baseQuery.in("topic_id", revTopicIds).limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     } else {
       const { data } = await baseQuery.limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     }
   } else if (sessionType === "exam_sim") {
     const pid = paperId ?? 3;
     const { data } = await baseQuery.eq("paper_id", pid).limit(100);
-    questions = (data ?? []) as Record<string, unknown>[];
+    questions = (data as any[]) ?? [];
   } else if (sessionType === "challenge") {
     // Hard questions only from topics with >70% accuracy
-    const { data: strongTopics } = await supabase
+    const { data: strongTopicsData } = await supabase
       .from("topic_progress")
       .select("topic_id")
       .eq("user_id", user.id)
       .gt("accuracy_rate", 70);
-    const strongIds = (strongTopics ?? []).map((p) => p.topic_id);
+    const strongTopics = (strongTopicsData as any[]) ?? [];
+    const strongIds = strongTopics.map((p: any) => p.topic_id);
     if (strongIds.length > 0) {
       const { data } = await baseQuery.in("topic_id", strongIds).eq("difficulty", "hard").limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     } else {
       const { data } = await baseQuery.eq("difficulty", "hard").limit(30);
-      questions = (data ?? []) as Record<string, unknown>[];
+      questions = (data as any[]) ?? [];
     }
   } else {
     // Mixed
     const { data } = await baseQuery.limit(30);
-    questions = (data ?? []) as Record<string, unknown>[];
+    questions = (data as any[]) ?? [];
   }
 
   // Get user's bookmarks for these questions
   const questionIds = questions.map((q) => q.id as string);
-  const { data: bookmarks } = await supabase
+  const { data: bookmarksData } = await supabase
     .from("bookmarks")
     .select("question_id")
     .eq("user_id", user.id)
     .in("question_id", questionIds);
 
-  const bookmarkSet = new Set((bookmarks ?? []).map((b) => b.question_id));
+  const bookmarks = (bookmarksData as any[]) ?? [];
+  const bookmarkSet = new Set(bookmarks.map((b: any) => b.question_id));
 
   // Get topic name if topic session
   let topicName: string | undefined;
   if (topicId) {
-    const { data: topic } = await supabase.from("topics").select("name").eq("id", topicId).single();
+    const { data: topicData } = await supabase.from("topics").select("name").eq("id", topicId).single();
+    const topic = topicData as any;
     topicName = topic?.name;
   }
 

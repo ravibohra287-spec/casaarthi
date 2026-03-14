@@ -38,10 +38,10 @@ export async function POST() {
     supabase.from("mock_test_attempts").select("percentage, completed_at, mock_test_id").eq("user_id", userId).eq("status", "completed").order("completed_at", { ascending: false }).limit(5),
   ]);
 
-  const scores = scoresRes.data;
-  const progress = progressRes.data ?? [];
-  const streak = streakRes.data;
-  const recentMocks = mockRes.data ?? [];
+  const scores = scoresRes.data as any;
+  const progress = (progressRes.data as any[]) ?? [];
+  const streak = streakRes.data as any;
+  const recentMocks = (mockRes.data as any[]) ?? [];
 
   const recs: Array<{
     user_id: string;
@@ -57,11 +57,12 @@ export async function POST() {
 
   // Weakest topic
   const weakest = progress
-    .filter((p) => p.total_attempted > 0)
-    .sort((a, b) => a.accuracy_rate - b.accuracy_rate)[0];
+    .filter((p: any) => p.total_attempted > 0)
+    .sort((a: any, b: any) => a.accuracy_rate - b.accuracy_rate)[0];
 
   if (weakest) {
-    const { data: topic } = await supabase.from("topics").select("name, paper_id").eq("id", weakest.topic_id).single();
+    const { data: topicData } = await supabase.from("topics").select("name, paper_id").eq("id", weakest.topic_id).single();
+    const topic = topicData as any;
     recs.push({
       user_id: userId,
       type: "study_today",
@@ -78,12 +79,13 @@ export async function POST() {
   // 2. REVISION ALERT — topic not practiced in 14+ days
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
   const revisionNeeded = progress.filter(
-    (p) => p.total_attempted > 0 && p.last_practiced_at && p.last_practiced_at < fourteenDaysAgo && p.accuracy_rate >= 60
+    (p: any) => p.total_attempted > 0 && p.last_practiced_at && p.last_practiced_at < fourteenDaysAgo && p.accuracy_rate >= 60
   );
 
   if (revisionNeeded.length > 0) {
     const p = revisionNeeded[0];
-    const { data: topic } = await supabase.from("topics").select("name").eq("id", p.topic_id).single();
+    const { data: topicData } = await supabase.from("topics").select("name").eq("id", p.topic_id).single();
+    const topic = topicData as any;
     const daysSince = Math.floor((Date.now() - new Date(p.last_practiced_at!).getTime()) / 86400000);
     recs.push({
       user_id: userId,
@@ -117,10 +119,11 @@ export async function POST() {
   }
 
   // 4. NEXT LEVEL — topic mastered, suggest harder topic
-  const masteredTopics = progress.filter((p) => p.total_attempted >= 30 && p.accuracy_rate >= 80);
+  const masteredTopics = progress.filter((p: any) => p.total_attempted >= 30 && p.accuracy_rate >= 80);
   if (masteredTopics.length > 0) {
     const p = masteredTopics[0];
-    const { data: topic } = await supabase.from("topics").select("name").eq("id", p.topic_id).single();
+    const { data: topicData } = await supabase.from("topics").select("name").eq("id", p.topic_id).single();
+    const topic = topicData as any;
     recs.push({
       user_id: userId,
       type: "next_level",
@@ -151,7 +154,7 @@ export async function POST() {
 
   // Save recommendations (only first 3)
   if (recs.length > 0) {
-    await supabase.from("recommendations").insert(recs.slice(0, 3));
+    await (supabase.from("recommendations") as any).insert(recs.slice(0, 3));
   }
 
   return NextResponse.json({ generated: recs.length });

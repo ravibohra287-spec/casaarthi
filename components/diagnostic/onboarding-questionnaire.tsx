@@ -245,7 +245,7 @@ export function OnboardingQuestionnaire({ userId, onComplete }: Props) {
     setLoading(true);
     try {
       // Upsert student profile
-      const { error: profileError } = await supabase.from("student_profiles").upsert({
+      const { error: profileError } = await (supabase.from("student_profiles") as any).upsert({
         user_id: userId,
         academic_background: form.academic_background,
         attempt_number: parseInt(form.attempt_number) || 1,
@@ -260,8 +260,8 @@ export function OnboardingQuestionnaire({ userId, onComplete }: Props) {
       if (profileError) throw profileError;
 
       // Create diagnostic session
-      const { data: session, error: sessionError } = await supabase
-        .from("diagnostic_sessions")
+      const { data: sessionData, error: sessionError } = await (supabase
+        .from("diagnostic_sessions") as any)
         .insert({
           user_id: userId,
           status: "in_progress",
@@ -273,6 +273,7 @@ export function OnboardingQuestionnaire({ userId, onComplete }: Props) {
 
       if (sessionError) throw sessionError;
 
+      const session = sessionData as any;
       toast.success("Questionnaire complete! Starting your diagnostic test...");
       onComplete(session.id);
     } catch (err: unknown) {

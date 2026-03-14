@@ -57,12 +57,12 @@ export default async function DashboardPage() {
       .limit(3),
   ]);
 
-  const profile = profileRes.data;
-  const scores = scoresRes.data;
-  const streak = streakRes.data;
-  const recentPractice = practiceRes.data ?? [];
-  const recommendations = recsRes.data ?? [];
-  const recentMocks = mockRes.data ?? [];
+  const profile = profileRes.data as any;
+  const scores = scoresRes.data as any;
+  const streak = streakRes.data as any;
+  const recentPractice = (practiceRes.data as any[]) ?? [];
+  const recommendations = (recsRes.data as any[]) ?? [];
+  const recentMocks = (mockRes.data as any[]) ?? [];
 
   // If no onboarding, redirect to diagnostic
   if (!profile || !profile.onboarding_completed_at) {
@@ -73,8 +73,8 @@ export default async function DashboardPage() {
   const paperScores: Record<string, number> = (scores?.paper_scores as Record<string, number>) ?? {};
 
   // Compute total practice accuracy
-  const totalCorrect = recentPractice.reduce((s, r) => s + r.correct, 0);
-  const totalQ = recentPractice.reduce((s, r) => s + r.total_questions, 0);
+  const totalCorrect = recentPractice.reduce((s: number, r: any) => s + r.correct, 0);
+  const totalQ = recentPractice.reduce((s: number, r: any) => s + r.total_questions, 0);
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -150,7 +150,7 @@ export default async function DashboardPage() {
 
           {recommendations.length > 0 ? (
             <div className="space-y-3">
-              {recommendations.map((rec) => {
+              {recommendations.map((rec: any) => {
                 const content = rec.content as Record<string, string>;
                 return (
                   <Card key={rec.id} className="hover:shadow-md transition-shadow border-l-4 border-l-blue-500">
@@ -219,7 +219,7 @@ export default async function DashboardPage() {
             <CardContent className="pt-0">
               {recentPractice.length > 0 ? (
                 <div className="space-y-2">
-                  {recentPractice.map((s, i) => (
+                  {recentPractice.map((s: any, i: number) => (
                     <div key={i} className="flex items-center justify-between text-sm">
                       <span className="text-gray-600">{s.total_questions} questions</span>
                       <span className={`font-medium ${calculateAccuracy(s.correct, s.total_questions) >= 70 ? "text-green-600" : "text-orange-600"}`}>
@@ -245,7 +245,7 @@ export default async function DashboardPage() {
             <CardContent className="pt-0">
               {recentMocks.length > 0 ? (
                 <div className="space-y-2">
-                  {recentMocks.map((m: any, i) => (
+                  {recentMocks.map((m: any, i: number) => (
                     <div key={i} className="flex items-center justify-between text-sm">
                       <span className="text-gray-600">
                         P{m.mock_tests?.paper_id} · Mock {m.mock_tests?.test_number}

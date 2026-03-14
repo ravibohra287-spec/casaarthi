@@ -1,23 +1,25 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, Chrome } from "lucide-react";
+import { Mail, Chrome, AlertTriangle } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const configured = isSupabaseConfigured();
+  const supabase = configured ? createClient() : null;
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
 
   async function handleEmailOTP() {
+    if (!supabase) return toast.error("Supabase not configured — add credentials to .env.local");
     if (!email) return toast.error("Enter your email address");
     setLoading(true);
     const { error } = await supabase.auth.signInWithOtp({
@@ -38,6 +40,7 @@ export default function LoginPage() {
   }
 
   async function handleVerifyOTP() {
+    if (!supabase) return toast.error("Supabase not configured");
     if (!otp) return toast.error("Enter the OTP");
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({
@@ -53,6 +56,7 @@ export default function LoginPage() {
   }
 
   async function handleGoogleLogin() {
+    if (!supabase) return toast.error("Supabase not configured");
     setLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -77,6 +81,12 @@ export default function LoginPage() {
           <p className="text-gray-500 mt-1">Sign in to continue your preparation</p>
         </div>
 
+        {!configured && (
+          <div className="mb-4 flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-800">
+            <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5 text-yellow-600" />
+            <span>Supabase not configured. Add credentials to <code className="font-mono">.env.local</code> to enable auth.</span>
+          </div>
+        )}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8">
           {!otpSent ? (
             <>

@@ -69,7 +69,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
   }, []);
 
   async function createSession() {
-    const { data } = await supabase.from("practice_sessions").insert({
+    const { data } = await (supabase.from("practice_sessions") as any).insert({
       user_id: userId,
       session_type: sessionType as "topic"|"mixed"|"weak_area"|"revision"|"exam_sim"|"challenge",
       paper_id: paperId ?? null,
@@ -81,7 +81,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
       skipped: 0,
       time_spent_sec: 0,
     }).select().single();
-    if (data) setSessionId(data.id);
+    if (data) setSessionId((data as any).id);
   }
 
   const handleAnswer = useCallback(async (questionId: string, option: string) => {
@@ -96,7 +96,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
 
     // Save to DB
     if (sessionId) {
-      await supabase.from("practice_responses").insert({
+      await (supabase.from("practice_responses") as any).insert({
         session_id: sessionId,
         question_id: questionId,
         user_id: userId,
@@ -108,7 +108,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
       });
 
       // Update topic progress
-      await supabase.rpc("update_topic_progress" as never, {
+      await (supabase as any).rpc("update_topic_progress", {
         p_user_id: userId,
         p_topic_id: q.topic_id,
         p_sub_topic_id: q.sub_topic_id,
@@ -143,12 +143,12 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
       await supabase.from("bookmarks").delete().eq("user_id", userId).eq("question_id", questionId);
     } else {
       setBookmarks((prev) => new Set(prev).add(questionId));
-      await supabase.from("bookmarks").upsert({ user_id: userId, question_id: questionId });
+      await (supabase.from("bookmarks") as any).upsert({ user_id: userId, question_id: questionId });
     }
   }
 
   async function reportQuestion(questionId: string) {
-    await supabase.from("question_reports").insert({
+    await (supabase.from("question_reports") as any).insert({
       question_id: questionId,
       user_id: userId,
       reason: "Reported from practice session",
@@ -163,7 +163,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
     const wrong = Object.values(answers).filter((a) => !a.isCorrect).length;
 
     if (sessionId) {
-      await supabase.from("practice_sessions").update({
+      await (supabase.from("practice_sessions") as any).update({
         status: "completed",
         correct,
         wrong,
@@ -173,7 +173,7 @@ export function PracticeSession({ userId, questions: rawQuestions, sessionType, 
       }).eq("id", sessionId);
 
       // Update study streak
-      await supabase.rpc("update_study_streak" as never, { p_user_id: userId });
+      await (supabase as any).rpc("update_study_streak", { p_user_id: userId });
     }
     setSessionDone(true);
   }

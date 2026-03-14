@@ -15,6 +15,7 @@ interface SearchParams {
   difficulty?: string;
   status?: string;
   page?: string;
+  [key: string]: string | undefined;
 }
 
 export default async function QuestionsPage({
@@ -41,7 +42,12 @@ export default async function QuestionsPage({
   if (params.status) query = query.eq("status", params.status);
   if (params.topic) query = query.eq("topic_id", params.topic);
 
-  const { data: questions, count } = await query;
+  const { data: questionsRaw, count } = await query;
+  const questions = questionsRaw as Array<{
+    id: string; question_text: string; difficulty: string;
+    status: string; paper_id: number; created_at: string;
+    topics?: { name: string } | null;
+  }> | null;
 
   // Fetch stats
   const [pendingRes, approvedRes, retiredRes] = await Promise.all([

@@ -11,29 +11,32 @@ export default async function MockTestPage({ params }: Props) {
   if (!user) redirect("/login");
 
   // Fetch mock test
-  const { data: mock } = await supabase
+  const { data: mockData } = await supabase
     .from("mock_tests")
     .select("*, papers(name, format, duration_minutes, negative_marking, total_marks)")
     .eq("id", mockId)
     .eq("is_active", true)
     .single();
 
+  const mock = mockData as any;
   if (!mock) notFound();
 
   // Fetch questions for this mock
-  const { data: mockQuestions } = await supabase
+  const { data: mockQuestionsData } = await supabase
     .from("mock_test_questions")
     .select("question_order, questions(*, topics(name))")
     .eq("mock_test_id", mockId)
     .order("question_order");
 
-  const questions = (mockQuestions ?? [])
-    .sort((a, b) => a.question_order - b.question_order)
-    .map((mq) => mq.questions)
+  const mockQuestions = (mockQuestionsData as any[]) ?? [];
+
+  const questions = mockQuestions
+    .sort((a: any, b: any) => a.question_order - b.question_order)
+    .map((mq: any) => mq.questions)
     .filter(Boolean);
 
   // Check for in-progress attempt
-  const { data: existingAttempt } = await supabase
+  const { data: existingAttemptData } = await supabase
     .from("mock_test_attempts")
     .select("id, started_at")
     .eq("user_id", user.id)
@@ -41,15 +44,18 @@ export default async function MockTestPage({ params }: Props) {
     .eq("status", "in_progress")
     .single();
 
+  const existingAttempt = existingAttemptData as any;
+
   // Check for existing responses if resuming
   let existingResponses: Record<string, string> = {};
   if (existingAttempt) {
-    const { data: responses } = await supabase
+    const { data: responsesData } = await supabase
       .from("mock_test_responses")
       .select("question_id, selected_option")
       .eq("attempt_id", existingAttempt.id);
+    const responses = (responsesData as any[]) ?? [];
     existingResponses = Object.fromEntries(
-      (responses ?? []).filter((r) => r.selected_option).map((r) => [r.question_id, r.selected_option!])
+      responses.filter((r: any) => r.selected_option).map((r: any) => [r.question_id, r.selected_option!])
     );
   }
 

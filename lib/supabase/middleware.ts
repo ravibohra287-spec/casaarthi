@@ -5,11 +5,21 @@ import type { Database } from "@/types/database";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  // Skip if env vars are placeholder values (local dev without .env.local filled in)
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.NEXT_PUBLIC_SUPABASE_URL === "your_supabase_project_url"
-  ) {
+  const configured =
+    !!process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL !== "your_supabase_project_url";
+
+  const pathname = request.nextUrl.pathname;
+  const publicPaths = ["/", "/login", "/register", "/verify", "/auth/callback"];
+  const isPublic = publicPaths.some((p) => pathname.startsWith(p));
+
+  // If Supabase not configured, redirect protected routes to /login (avoid server crash)
+  if (!configured) {
+    if (!isPublic) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
     return supabaseResponse;
   }
 
@@ -37,12 +47,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-
-  // Public routes
-  const publicPaths = ["/", "/login", "/register", "/verify", "/auth/callback"];
-  const isPublic = publicPaths.some((p) => pathname.startsWith(p));
 
   // Admin routes
   const isAdminPath = pathname.startsWith("/admin");

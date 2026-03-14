@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
       continue;
     }
 
-    const { error } = await adminClient.from("questions").insert({
+    const { error } = await (adminClient.from("questions") as any).insert({
       paper_id: paperId,
       topic_id: row.topic_id || null,
       question_text: row.question_text,

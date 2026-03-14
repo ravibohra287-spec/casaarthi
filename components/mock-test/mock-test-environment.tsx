@@ -100,7 +100,7 @@ export function MockTestEnvironment({ userId, mock, questions: rawQs, existingAt
   }
 
   async function createAttempt() {
-    const { data } = await supabase.from("mock_test_attempts").insert({
+    const { data } = await (supabase.from("mock_test_attempts") as any).insert({
       user_id: userId,
       mock_test_id: mock.id as string,
       status: "in_progress",
@@ -150,7 +150,7 @@ export function MockTestEnvironment({ userId, mock, questions: rawQs, existingAt
       const updated = { ...prev, [questionId]: option };
       // Auto-save to DB
       if (attemptId) {
-        supabase.from("mock_test_responses").upsert({
+        (supabase.from("mock_test_responses") as any).upsert({
           attempt_id: attemptId,
           question_id: questionId,
           selected_option: option,
@@ -216,7 +216,7 @@ export function MockTestEnvironment({ userId, mock, questions: rawQs, existingAt
     );
 
     if (attemptId) {
-      await supabase.from("mock_test_attempts").update({
+      await (supabase.from("mock_test_attempts") as any).update({
         status: "completed",
         total_score: Math.max(0, totalScore),
         percentage,

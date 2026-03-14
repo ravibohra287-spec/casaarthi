@@ -33,11 +33,11 @@ export default async function ProfilePage() {
     supabase.from("topic_progress").select("topic_id, total_attempted, correct, accuracy_rate, last_practiced_at").eq("user_id", user.id),
   ]);
 
-  const scores = scoresRes.data;
-  const profile = profileRes.data;
-  const topics = topicsRes.data ?? [];
-  const streak = streakRes.data;
-  const progress = progressRes.data ?? [];
+  const scores = scoresRes.data as any;
+  const profile = profileRes.data as any;
+  const topics = (topicsRes.data as any[]) ?? [];
+  const streak = streakRes.data as any;
+  const progress = (progressRes.data as any[]) ?? [];
 
   if (!profile || !profile.diagnostic_completed_at) {
     return (
@@ -54,7 +54,7 @@ export default async function ProfilePage() {
   const paperScores = (scores?.paper_scores as Record<string, number>) ?? {};
   const topicScores = (scores?.topic_scores as Record<string, { score: number; color: string }>) ?? {};
   const selfAssessment = (scores?.self_assessment as Record<string, string>) ?? {};
-  const progressMap = Object.fromEntries(progress.map((p) => [p.topic_id, p]));
+  const progressMap = Object.fromEntries(progress.map((p: any) => [p.topic_id, p]));
 
   const gapFlags = Object.entries(selfAssessment).map(([paperId, selfRating]) => {
     const selfNum = SELF_ASSESSMENT_NUM[selfRating] ?? 50;
@@ -64,7 +64,7 @@ export default async function ProfilePage() {
     return { paperId, paperName, selfRating, actualScore, gap };
   }).filter((g) => Math.abs(g.gap) >= 20);
 
-  const totalAttempted = progress.reduce((s, p) => s + p.total_attempted, 0);
+  const totalAttempted = progress.reduce((s: number, p: any) => s + p.total_attempted, 0);
 
   return (
     <div className="space-y-6 animate-slide-up">
@@ -146,12 +146,12 @@ export default async function ProfilePage() {
         <CardContent>
           <div className="space-y-5">
             {PAPERS.map((paper) => {
-              const paperTopics = topics.filter((t) => t.paper_id === paper.id);
+              const paperTopics = topics.filter((t: any) => t.paper_id === paper.id);
               return (
                 <div key={paper.id}>
                   <div className="text-xs font-bold text-gray-500 uppercase mb-2">{paper.short} — {paper.name}</div>
                   <div className="flex flex-wrap gap-2">
-                    {paperTopics.map((topic) => {
+                    {paperTopics.map((topic: any) => {
                       const ts = topicScores[topic.id];
                       const p = progressMap[topic.id];
                       // Use actual practice accuracy if available, else diagnostic score
@@ -222,7 +222,7 @@ export default async function ProfilePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {topics.filter((t) => progressMap[t.id]?.total_attempted > 0).map((topic) => {
+                {topics.filter((t: any) => progressMap[t.id]?.total_attempted > 0).map((topic: any) => {
                   const p = progressMap[topic.id];
                   const daysSince = p?.last_practiced_at
                     ? Math.floor((Date.now() - new Date(p.last_practiced_at).getTime()) / 86400000)
@@ -250,7 +250,7 @@ export default async function ProfilePage() {
                 })}
               </tbody>
             </table>
-            {progress.filter((p) => p.total_attempted > 0).length === 0 && (
+            {progress.filter((p: any) => p.total_attempted > 0).length === 0 && (
               <div className="text-center py-8 text-gray-400">
                 <p className="text-sm">No practice sessions recorded yet</p>
                 <Link href="/practice" className="mt-2 inline-block">
